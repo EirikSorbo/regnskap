@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fmtDate, kr, krInt, kr2, krExact } from './format.ts'
+import { fmtDate, kr, krInt, kr2, krExact, parseDecimal, decimalText, cleanDecimalInput } from './format.ts'
 
 test('fmtDate: formaterer en gyldig dato på norsk', () => {
   assert.equal(fmtDate('2026-08-09'), '9. aug. 2026')
@@ -41,4 +41,42 @@ test('krExact: ører tas MED når de finnes', () => {
 
 test('krExact: null kroner vises som helt beløp', () => {
   assert.ok(!krExact(0).includes(','))
+})
+
+test('parseDecimal: komma er et desimaltegn', () => {
+  // Regresjon: fakturafeltene sto på type="number", som avviser komma. På en
+  // norsk telefon er komma det eneste desimaltegnet på tastaturet, så «12,50»
+  // kom aldri inn i feltet.
+  assert.equal(parseDecimal('12,50'), 12.5)
+  assert.equal(parseDecimal('12.50'), 12.5)
+  assert.equal(parseDecimal('1 250,25'), 1250.25)
+  assert.equal(parseDecimal('1\u00a0250'), 1250)
+})
+
+test('parseDecimal: tomt og uleselig gir null', () => {
+  assert.equal(parseDecimal(''), 0)
+  assert.equal(parseDecimal(','), 0)
+  assert.equal(parseDecimal('tull'), 0)
+})
+
+test('decimalText: null blir tomt felt, tall får komma', () => {
+  assert.equal(decimalText(0), '')
+  assert.equal(decimalText(6500), '6500')
+  assert.equal(decimalText(12.5), '12,5')
+})
+
+test('cleanDecimalInput: den innledende nullen faller bort', () => {
+  // Regresjon: feltet sto på 0, og skrev du 500 i det ble det stående «0500».
+  assert.equal(cleanDecimalInput('0500'), '500')
+  assert.equal(cleanDecimalInput('05'), '5')
+  assert.equal(cleanDecimalInput('0'), '0')
+  assert.equal(cleanDecimalInput('0,5'), '0,5')
+})
+
+test('cleanDecimalInput: bare siffer og ETT desimalskille slipper gjennom', () => {
+  assert.equal(cleanDecimalInput('12,5kr'), '12,5')
+  assert.equal(cleanDecimalInput('12,5,5'), '12,55')
+  assert.equal(cleanDecimalInput('12.5,5'), '12.55')
+  assert.equal(cleanDecimalInput('-12'), '12')
+  assert.equal(cleanDecimalInput('12,'), '12,')
 })

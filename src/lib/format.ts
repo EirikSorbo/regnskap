@@ -48,3 +48,37 @@ export function krExact(n: number): string {
 export function kr2(n: number): string {
   return n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
+
+/** Leser et tall slik det faktisk BLIR skrevet inn: med komma eller punktum
+ *  som desimalskille, og med mellomrom mellom tusenene.
+ *
+ *  Feltene sto før på `type="number"`. Da avviser nettleseren komma, og på en
+ *  norsk telefon er komma det eneste desimaltegnet på tastaturet: «12,50» kom
+ *  aldri inn i feltet. Uleselig eller tomt gir 0, som er det samme som
+ *  `parseFloat(...) || 0` gjorde. */
+export function parseDecimal(text: string): number {
+  const cleaned = text.replace(/\s/g, '').replace(',', '.')
+  const n = parseFloat(cleaned)
+  return Number.isFinite(n) ? n : 0
+}
+
+/** Motsatt vei: tallet slik det skal STÅ i et innskrivingsfelt. Komma, ingen
+ *  tusenskille, og 0 blir tomt — feltet skal ikke ha en nulle du må slette før
+ *  du får skrevet beløpet. */
+export function decimalText(n: number): string {
+  if (!Number.isFinite(n) || n === 0) return ''
+  return String(n).replace('.', ',')
+}
+
+/** Rensker det som skrives inn i et tallfelt mens det skrives: bare siffer og
+ *  ETT desimalskille slipper gjennom, og en innledende null foran et siffer
+ *  faller bort («05» blir «5», mens «0,5» får beholde nullen sin).
+ *
+ *  Nullen var den irriterende: feltet sto på 0, og skrev du 500 i det, ble det
+ *  stående «0500». */
+export function cleanDecimalInput(raw: string): string {
+  const kept = raw.replace(/[^\d.,]/g, '').replace(/^0+(?=\d)/, '')
+  const first = kept.search(/[.,]/)
+  if (first === -1) return kept
+  return kept.slice(0, first + 1) + kept.slice(first + 1).replace(/[.,]/g, '')
+}

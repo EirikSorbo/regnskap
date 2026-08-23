@@ -14,6 +14,7 @@ import { createDraft, updateDraft, issueInvoice } from '../lib/invoice-store'
 import { addCustomer } from '../lib/customers'
 import { krExact } from '../lib/format'
 import { CustomerFields } from '../components/CustomerFields'
+import { NumberInput } from '../components/NumberInput'
 import { IconArrowLeft, IconPlus, IconTrash } from '../components/icons'
 
 const inp = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'
@@ -142,13 +143,13 @@ export default function InvoiceEditPage() {
                 <div className="flex items-center gap-2">
                   <div className="w-20">
                     <label className="block text-xs text-slate-400 mb-0.5">Antall</label>
-                    <input type="number" value={l.quantity} onChange={e => setLine(i, { quantity: parseFloat(e.target.value) || 0 })}
-                      min="0" step="0.5" className={inp} />
+                    <NumberInput value={l.quantity} onChange={n => setLine(i, { quantity: n })}
+                      placeholder="1" className={inp} />
                   </div>
                   <div className="flex-1">
                     <label className="block text-xs text-slate-400 mb-0.5">Pris</label>
-                    <input type="number" value={l.unitPrice} onChange={e => setLine(i, { unitPrice: parseFloat(e.target.value) || 0 })}
-                      min="0" step="0.01" className={inp} />
+                    <NumberInput value={l.unitPrice} onChange={n => setLine(i, { unitPrice: n })}
+                      placeholder="0" className={inp} />
                   </div>
                   <div className="text-right shrink-0">
                     <label className="block text-xs text-slate-400 mb-0.5">Sum</label>
