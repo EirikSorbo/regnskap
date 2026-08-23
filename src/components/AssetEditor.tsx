@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { type Asset, saldoDepreciation, saldoBalance } from '../types'
 import { IconPlus, IconTrash } from './icons'
+import { NumberInput } from './NumberInput'
 
 // Driftsmiddel-register for saldoavskrivning (post 6000). Registrer instrumenter/
 // utstyr som avskrives; appen regner ut årets saldoavskrivning automatisk. Har du
@@ -13,19 +14,19 @@ export function AssetEditor({ assets, year, onSave }: {
   const [draft, setDraft] = useState<Asset[]>(assets)
   const [nName, setNName] = useState('')
   const [nYear, setNYear] = useState(String(year))
-  const [nCost, setNCost] = useState('')
-  const [nRate, setNRate] = useState('30')
+  const [nCost, setNCost] = useState(0)
+  const [nRate, setNRate] = useState(30)
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
   const dirty = JSON.stringify(draft) !== JSON.stringify(assets)
   const inp = 'border border-slate-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'
 
   function add() {
-    const name = nName.trim(), yr = parseInt(nYear, 10), cost = parseFloat(nCost) || 0
-    const rate = (parseFloat(nRate) || 0) / 100
+    const name = nName.trim(), yr = parseInt(nYear, 10), cost = nCost
+    const rate = nRate / 100
     if (!name || !Number.isFinite(yr) || cost <= 0) { setMsg('Fyll inn navn, år og kostpris (> 0).'); return }
     setDraft(d => [...d, { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name, year: yr, cost, rate: rate > 0 && rate < 1 ? rate : 0.30 }])
-    setNName(''); setNCost(''); setMsg('')
+    setNName(''); setNCost(0); setMsg('')
   }
   async function save() {
     setSaving(true)
@@ -58,8 +59,8 @@ export function AssetEditor({ assets, year, onSave }: {
       <input value={nName} onChange={e => setNName(e.target.value)} placeholder="Navn (f.eks. gitar)" className={`w-full ${inp}`} />
       <div className="flex items-center gap-2">
         <input value={nYear} onChange={e => setNYear(e.target.value)} placeholder="År" inputMode="numeric" className={`w-16 ${inp}`} />
-        <input value={nCost} onChange={e => setNCost(e.target.value)} placeholder="Kostpris" inputMode="decimal" className={`flex-1 ${inp}`} />
-        <input value={nRate} onChange={e => setNRate(e.target.value)} placeholder="Sats %" inputMode="numeric" title="Saldosats i prosent (gruppe d = 30)" className={`w-16 ${inp}`} />
+        <NumberInput value={nCost} onChange={setNCost} placeholder="Kostpris" className={`flex-1 ${inp}`} />
+        <NumberInput value={nRate} onChange={setNRate} placeholder="Sats %" title="Saldosats i prosent (gruppe d = 30)" className={`w-16 ${inp}`} />
         <button type="button" onClick={add} title="Legg til driftsmiddel" className="text-blue-600 hover:text-blue-700 shrink-0"><IconPlus /></button>
       </div>
       {msg && <p className={`text-xs ${/Feil|Fyll/.test(msg) ? 'text-red-500' : 'text-green-600'}`}>{msg}</p>}

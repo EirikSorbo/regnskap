@@ -11,9 +11,9 @@ import { Drawer, Section } from './Modal'
 import { CategoryEditor } from './CategoryEditor'
 import { AssetEditor } from './AssetEditor'
 import { CompanySection } from './CompanySection'
+import { NumberInput } from './NumberInput'
 
 const inputClass = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'
-const numberClass = `${inputClass} [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`
 
 /** Innstillingsskuffen. Eier sin egen skjemastate og skriver selv til Firestore.
  *
@@ -46,31 +46,29 @@ export function SettingsDrawer({ selectedYear, setSelectedYear, years, usedPosts
   const [ratePerKm, setRatePerKm] = useState(settings.drivingRatePerKm)
   const [ratePerPassengerKm, setRatePerPassengerKm] = useState(settings.drivingRatePerPassengerKm)
 
-  const [taxTerms, setTaxTerms] = useState<string[]>(Array(TAX_TERMS).fill(''))
+  const [taxTerms, setTaxTerms] = useState<number[]>(Array(TAX_TERMS).fill(0))
   const [savingTax, setSavingTax] = useState(false)
 
-  const [hjemmekontorAmt, setHjemmekontorAmt] = useState('')
+  const [hjemmekontorAmt, setHjemmekontorAmt] = useState(0)
   const [savingHjemmekontor, setSavingHjemmekontor] = useState(false)
-  const [avskrivningerAmt, setAvskrivningerAmt] = useState('')
+  const [avskrivningerAmt, setAvskrivningerAmt] = useState(0)
   const [savingAvskrivninger, setSavingAvskrivninger] = useState(false)
 
   // Årsvalget bor i denne skuffen, så feltene må følge med når året endres.
   useEffect(() => {
-    setHjemmekontorAmt(String(settings.hjemmekontorAmounts[ys] || ''))
-    setAvskrivningerAmt(String(settings.avskrivningerAmounts[ys] || ''))
+    setHjemmekontorAmt(settings.hjemmekontorAmounts[ys] || 0)
+    setAvskrivningerAmt(settings.avskrivningerAmounts[ys] || 0)
     const paid = settings.forskuddsskatt?.[ys] ?? []
-    setTaxTerms(Array.from({ length: TAX_TERMS }, (_, i) => String(paid[i] || '')))
+    setTaxTerms(Array.from({ length: TAX_TERMS }, (_, i) => paid[i] || 0))
   }, [ys, settings.hjemmekontorAmounts, settings.avskrivningerAmounts, settings.forskuddsskatt])
 
   /** Satsene skrives rett til innstillingene når brukeren endrer dem. Dette lå
    *  før i to effekter som speilet state begge veier og måtte holdes utenfor
    *  hverandres avhengighetslister for ikke å gå i skriveløkke. */
-  function saveRate(field: 'drivingRatePerKm' | 'drivingRatePerPassengerKm', raw: string) {
-    const v = parseFloat(raw)
-    const safe = Number.isFinite(v) ? v : 0
-    if (field === 'drivingRatePerKm') setRatePerKm(safe)
-    else setRatePerPassengerKm(safe)
-    void updateSettings({ [field]: safe })
+  function saveRate(field: 'drivingRatePerKm' | 'drivingRatePerPassengerKm', v: number) {
+    if (field === 'drivingRatePerKm') setRatePerKm(v)
+    else setRatePerPassengerKm(v)
+    void updateSettings({ [field]: v })
   }
 
   async function saveTax() {
@@ -79,7 +77,7 @@ export function SettingsDrawer({ selectedYear, setSelectedYear, years, usedPosts
       await updateSettings({
         forskuddsskatt: {
           ...settings.forskuddsskatt,
-          [ys]: taxTerms.map(t => parseFloat(t) || 0),
+          [ys]: taxTerms,
         },
       })
     } catch (err) {
@@ -91,12 +89,12 @@ export function SettingsDrawer({ selectedYear, setSelectedYear, years, usedPosts
 
   async function saveYearAmount(
     field: 'hjemmekontorAmounts' | 'avskrivningerAmounts',
-    raw: string,
+    amount: number,
     setSaving: (b: boolean) => void,
   ) {
     setSaving(true)
     try {
-      await updateSettings({ [field]: { ...settings[field], [ys]: parseFloat(raw) || 0 } })
+      await updateSettings({ [field]: { ...settings[field], [ys]: amount } })
     } catch (err) {
       alert('Kunne ikke lagre: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
@@ -121,13 +119,13 @@ export function SettingsDrawer({ selectedYear, setSelectedYear, years, usedPosts
           <p className="text-xs text-slate-400">Kjøring registreres på post 7080</p>
           <div>
             <label className="block text-xs text-slate-500 mb-1">Kr per km</label>
-            <input type="number" value={ratePerKm} min="0" step="0.01"
-              onChange={e => saveRate('drivingRatePerKm', e.target.value)} className={inputClass} />
+            <NumberInput value={ratePerKm} placeholder="0"
+              onChange={n => saveRate('drivingRatePerKm', n)} className={inputClass} />
           </div>
           <div>
             <label className="block text-xs text-slate-500 mb-1">Kr per passasjer per km</label>
-            <input type="number" value={ratePerPassengerKm} min="0" step="0.01"
-              onChange={e => saveRate('drivingRatePerPassengerKm', e.target.value)} className={inputClass} />
+            <NumberInput value={ratePerPassengerKm} placeholder="0"
+              onChange={n => saveRate('drivingRatePerPassengerKm', n)} className={inputClass} />
           </div>
         </div>
       </Section>
@@ -157,9 +155,9 @@ export function SettingsDrawer({ selectedYear, setSelectedYear, years, usedPosts
             {taxTerms.map((t, i) => (
               <div key={i}>
                 <label className="block text-xs text-slate-500 mb-0.5">{i + 1}. termin</label>
-                <input type="number" value={t} inputMode="decimal" min="0" step="1" placeholder="0"
-                  onChange={e => setTaxTerms(ts => ts.map((v, j) => j === i ? e.target.value : v))}
-                  className={numberClass} />
+                <NumberInput value={t} placeholder="0"
+                  onChange={n => setTaxTerms(ts => ts.map((v, j) => j === i ? n : v))}
+                  className={inputClass} />
               </div>
             ))}
           </div>
@@ -171,12 +169,12 @@ export function SettingsDrawer({ selectedYear, setSelectedYear, years, usedPosts
       </Section>
 
       <Section title="Hjemmekontor" open={!!open.hk} onToggle={() => toggle('hk')}
-        summary={parseFloat(hjemmekontorAmt) > 0 ? <span>{kr(parseFloat(hjemmekontorAmt))}</span> : null}>
+        summary={hjemmekontorAmt > 0 ? <span>{kr(hjemmekontorAmt)}</span> : null}>
         <div className="mt-2">
           <p className="text-xs text-slate-400 mb-2">Årsbeløp registreres på post 7770</p>
           <div className="flex gap-2">
-            <input type="number" value={hjemmekontorAmt} onChange={e => setHjemmekontorAmt(e.target.value)}
-              inputMode="decimal" min="0" step="1" placeholder="0" className={`flex-1 ${numberClass}`} />
+            <NumberInput value={hjemmekontorAmt} onChange={setHjemmekontorAmt}
+              placeholder="0" className={`flex-1 ${inputClass}`} />
             <button onClick={() => saveYearAmount('hjemmekontorAmounts', hjemmekontorAmt, setSavingHjemmekontor)}
               disabled={savingHjemmekontor}
               className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-sm px-4 py-2 rounded-lg transition whitespace-nowrap">
@@ -187,12 +185,12 @@ export function SettingsDrawer({ selectedYear, setSelectedYear, years, usedPosts
       </Section>
 
       <Section title="Avskrivninger" open={!!open.avskr} onToggle={() => toggle('avskr')}
-        summary={parseFloat(avskrivningerAmt) > 0 ? <span>{kr(parseFloat(avskrivningerAmt))}</span> : null}>
+        summary={avskrivningerAmt > 0 ? <span>{kr(avskrivningerAmt)}</span> : null}>
         <div className="mt-2">
           <p className="text-xs text-slate-400 mb-2">Årsbeløp registreres på post 6000</p>
           <div className="flex gap-2">
-            <input type="number" value={avskrivningerAmt} onChange={e => setAvskrivningerAmt(e.target.value)}
-              inputMode="decimal" min="0" step="1" placeholder="0" className={`flex-1 ${numberClass}`} />
+            <NumberInput value={avskrivningerAmt} onChange={setAvskrivningerAmt}
+              placeholder="0" className={`flex-1 ${inputClass}`} />
             <button onClick={() => saveYearAmount('avskrivningerAmounts', avskrivningerAmt, setSavingAvskrivninger)}
               disabled={savingAvskrivninger}
               className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-sm px-4 py-2 rounded-lg transition whitespace-nowrap">

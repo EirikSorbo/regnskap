@@ -4,6 +4,7 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { db, storage } from '../firebase'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
+import { NumberInput } from '../components/NumberInput'
 import { CATEGORIES, DRIVING_CATEGORY, SETTINGS_MANAGED_POSTS, type ReceiptEntry, type DrivingEntry, getImageUrls, getImagePaths } from '../types'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
@@ -27,7 +28,7 @@ export default function AddReceiptPage() {
   const isDriving = categoryPost === DRIVING_CATEGORY.post
 
   // Receipt fields
-  const [amount, setAmount] = useState('')
+  const [amount, setAmount] = useState(0)
   const [existingImageUrls, setExistingImageUrls] = useState<string[]>([])
   const [existingImagePaths, setExistingImagePaths] = useState<string[]>([])
   // Stiene oppføringen hadde da den ble åpnet. Trengs for å kunne slette fra
@@ -39,8 +40,8 @@ export default function AddReceiptPage() {
   const [from, setFrom] = useState('Hjemme')
   const [to, setTo] = useState('')
   const [tripType, setTripType] = useState<'one-way' | 'return'>('return')
-  const [distance, setDistance] = useState('')
-  const [passengers, setPassengers] = useState('')
+  const [distance, setDistance] = useState(0)
+  const [passengers, setPassengers] = useState(0)
 
   // File attachments
   const [files, setFiles] = useState<File[]>([])
@@ -67,11 +68,11 @@ export default function AddReceiptPage() {
         setFrom(d.from)
         setTo(d.to)
         setTripType(d.tripType)
-        setDistance(String(d.distance))
-        setPassengers(d.passengers ? String(d.passengers) : '')
+        setDistance(Number(d.distance) || 0)
+        setPassengers(Number(d.passengers) || 0)
       } else {
         const r = data as ReceiptEntry
-        setAmount(String(r.amount))
+        setAmount(Number(r.amount) || 0)
         setExistingImageUrls(getImageUrls(r))
         setExistingImagePaths(getImagePaths(r))
         setOriginalImagePaths(getImagePaths(r))
@@ -100,8 +101,8 @@ export default function AddReceiptPage() {
           entryType: 'driving' as const,
           date, category, description,
           from, to, tripType,
-          distance: parseFloat(distance),
-          passengers: passengers ? parseInt(passengers) : 0,
+          distance,
+          passengers: Math.trunc(passengers),
         }
         if (isEditing) {
           // Ikke rør ratePerKm/ratePerPassengerKm ved redigering — den fryste
@@ -126,13 +127,13 @@ export default function AddReceiptPage() {
           })
         }
       } else {
-        if (!amount || isNaN(Number(amount))) { setError('Ugyldig beløp.'); setSaving(false); return }
+        if (!Number.isFinite(amount) || amount < 0) { setError('Ugyldig beløp.'); setSaving(false); return }
         // Duplikatvarsel (kun ny oppføring): finnes samme beløp på samme dato alt?
         // Sjekkes FØR opplasting, så vi ikke laster opp bilder ved avbrudd. Egen
         // try/catch så en feilet sjekk aldri BLOKKERER lagring.
         if (!isEditing) {
           try {
-            const amt = parseFloat(amount)
+            const amt = amount
             const dupSnap = await getDocs(query(collection(db, 'receipts'),
               where('userId', '==', user.uid), where('date', '==', date)))
             const dup = dupSnap.docs.some(d => {
@@ -171,7 +172,7 @@ export default function AddReceiptPage() {
         }
         const data = {
           entryType: 'receipt' as const,
-          amount: parseFloat(amount),
+          amount,
           date, category, description,
           imageUrl: imageUrls[0] || '',
           imagePath: imagePaths[0] || '',
@@ -267,21 +268,19 @@ export default function AddReceiptPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">
                 Avstand (km){tripType === 'return' ? ' — én vei' : ''}
               </label>
-              <input type="number" value={distance} onChange={e => setDistance(e.target.value)} required
-                min="0" step="0.1"
+              <NumberInput value={distance} onChange={setDistance} required
                 className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="0" />
-              {distance && !isNaN(parseFloat(distance)) && (
+              {distance > 0 && (
                 <p className="text-xs text-slate-400 mt-1">
-                  Totalt: {tripType === 'return' ? parseFloat(distance) * 2 : parseFloat(distance)} km
+                  Totalt: {tripType === 'return' ? distance * 2 : distance} km
                 </p>
               )}
             </div>
 
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Antall passasjerer (valgfritt)</label>
-              <input type="number" value={passengers} onChange={e => setPassengers(e.target.value)}
-                min="0" step="1"
+              <NumberInput value={passengers} onChange={setPassengers}
                 className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="0" />
             </div>
@@ -289,10 +288,9 @@ export default function AddReceiptPage() {
         ) : (
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Beløp (kr)</label>
-            <input type="number" value={amount} onChange={e => setAmount(e.target.value)} required
-              min="0" step="0.01"
+            <NumberInput value={amount} onChange={setAmount} required
               className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="0.00" />
+              placeholder="0,00" />
             <div className="mt-3">
               <label className="block text-sm font-medium text-slate-700 mb-1">Vedlegg (bilde / PDF)</label>
               <input

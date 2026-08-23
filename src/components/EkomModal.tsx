@@ -3,6 +3,7 @@ import { useSettings } from '../context/SettingsContext'
 import { calcEkom } from '../types'
 import { kr, MONTHS, QUARTERS } from '../lib/format'
 import { ModalShell } from './Modal'
+import { NumberInput } from './NumberInput'
 
 /** EKOM-kalkulatoren (post 7500): telefon per måned, internett per kvartal,
  *  minus privatandel. Lagrer kun til innstillingene — årsbeløpet utledes derfra
@@ -12,17 +13,17 @@ export function EkomModal({ year, onClose }: { year: number; onClose: () => void
   const ys = String(year)
   const [phoneMonths, setPhoneMonths] = useState<number[]>(settings.ekomPhone[ys] || Array(12).fill(0))
   const [internetQuarters, setInternetQuarters] = useState<number[]>(settings.ekomInternet[ys] || Array(4).fill(0))
-  const [privateAmt, setPrivateAmt] = useState(settings.ekomPrivateAmt)
+  const [privateAmt, setPrivateAmt] = useState(Number(settings.ekomPrivateAmt) || 0)
   const [saving, setSaving] = useState(false)
 
   const { totalPhone, totalInternet, totalGross, deduction, net } =
-    calcEkom(phoneMonths, internetQuarters, parseFloat(String(privateAmt)) || 0)
+    calcEkom(phoneMonths, internetQuarters, privateAmt)
 
-  function updatePhone(i: number, val: string) {
-    const next = [...phoneMonths]; next[i] = parseFloat(val) || 0; setPhoneMonths(next)
+  function updatePhone(i: number, val: number) {
+    const next = [...phoneMonths]; next[i] = val; setPhoneMonths(next)
   }
-  function updateInternet(i: number, val: string) {
-    const next = [...internetQuarters]; next[i] = parseFloat(val) || 0; setInternetQuarters(next)
+  function updateInternet(i: number, val: number) {
+    const next = [...internetQuarters]; next[i] = val; setInternetQuarters(next)
   }
 
   async function handleSave() {
@@ -31,7 +32,7 @@ export function EkomModal({ year, onClose }: { year: number; onClose: () => void
       await updateSettings({
         ekomPhone: { ...settings.ekomPhone, [ys]: phoneMonths },
         ekomInternet: { ...settings.ekomInternet, [ys]: internetQuarters },
-        ekomPrivateAmt: parseFloat(String(privateAmt)) || 0,
+        ekomPrivateAmt: privateAmt,
       })
       onClose()
     } catch (err) {
@@ -63,8 +64,8 @@ export function EkomModal({ year, onClose }: { year: number; onClose: () => void
             {MONTHS.map((m, i) => (
               <div key={m} className="flex items-center gap-2">
                 <span className="text-xs text-slate-400 w-8 shrink-0">{m.slice(0, 3)}</span>
-                <input type="number" value={phoneMonths[i] || ''} onChange={e => updatePhone(i, e.target.value)}
-                  min="0" step="1" placeholder="0" className={`flex-1 ${inp}`} />
+                <NumberInput value={phoneMonths[i] || 0} onChange={n => updatePhone(i, n)}
+                  placeholder="0" className={`flex-1 ${inp}`} />
               </div>
             ))}
           </div>
@@ -76,8 +77,8 @@ export function EkomModal({ year, onClose }: { year: number; onClose: () => void
             {QUARTERS.map((q, i) => (
               <div key={q} className="flex items-center gap-2">
                 <span className="text-xs text-slate-400 w-24 shrink-0">{q}</span>
-                <input type="number" value={internetQuarters[i] || ''} onChange={e => updateInternet(i, e.target.value)}
-                  min="0" step="1" placeholder="0" className={`flex-1 ${inp}`} />
+                <NumberInput value={internetQuarters[i] || 0} onChange={n => updateInternet(i, n)}
+                  placeholder="0" className={`flex-1 ${inp}`} />
               </div>
             ))}
           </div>
@@ -86,9 +87,8 @@ export function EkomModal({ year, onClose }: { year: number; onClose: () => void
         <div>
           <label className="block text-sm font-semibold text-slate-700 mb-1">Privat bruksfradrag (kr)</label>
           <p className="text-xs text-slate-400 mb-2">Beløp som trekkes fra som privat bruk</p>
-          <input type="number" value={privateAmt || ''} onChange={e => setPrivateAmt(parseFloat(e.target.value) || 0)}
-            inputMode="decimal" min="0" step="1" placeholder="0"
-            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+          <NumberInput value={privateAmt} onChange={setPrivateAmt} placeholder="0"
+            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5 text-sm">
           <p className="font-semibold text-slate-700 mb-2">Oppsummering</p>
