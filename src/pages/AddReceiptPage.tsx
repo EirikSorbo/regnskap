@@ -9,12 +9,16 @@ import { CATEGORIES, DRIVING_CATEGORY, SETTINGS_MANAGED_POSTS, type ReceiptEntry
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import { deleteStoragePaths } from '../lib/entries'
+import { useGoBack } from '../hooks/useGoBack'
 import { IconArrowLeft, IconCheck, IconPaperclip } from '../components/icons'
 
 export default function AddReceiptPage() {
   const { user } = useAuth()
   const { settings } = useSettings()
   const navigate = useNavigate()
+  // Skjemaet åpnes fra både Oversikt, Utgifter og årsavslutningen. Tilbake og
+  // lagre skal sende deg dit du kom fra, ikke alltid til samme side.
+  const goBack = useGoBack('/utgifter')
   const [searchParams] = useSearchParams()
   const editId = searchParams.get('edit')
   const isEditing = !!editId
@@ -58,7 +62,7 @@ export default function AddReceiptPage() {
   useEffect(() => {
     if (!editId) return
     getDoc(doc(db, 'receipts', editId)).then(snap => {
-      if (!snap.exists()) { navigate('/'); return }
+      if (!snap.exists()) { navigate('/utgifter', { replace: true }); return }
       const data = snap.data()
       setCategoryPost(data.category?.post ?? CATEGORIES[0].post)
       setDate(data.date)
@@ -193,7 +197,7 @@ export default function AddReceiptPage() {
           await addDoc(collection(db, 'receipts'), { userId: user.uid, ...data, createdAt: Date.now() })
         }
       }
-      navigate('/')
+      goBack()
     } catch (err: unknown) {
       if (err instanceof Error) setError(err.message)
     } finally {
@@ -208,7 +212,7 @@ export default function AddReceiptPage() {
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
       <header className="bg-white border-b border-slate-200 px-4 py-4 flex items-center gap-3">
-        <button onClick={() => navigate('/')} className="text-slate-500 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-100 transition">
+        <button onClick={goBack} title="Tilbake" className="text-slate-500 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-100 transition">
           <IconArrowLeft />
         </button>
         <h1 className="text-lg font-semibold text-slate-800">

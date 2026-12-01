@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fmtDate, kr, krInt, kr2, krExact, parseDecimal, decimalText, cleanDecimalInput } from './format.ts'
+import { fmtDate, kr, krInt, kr2, krExact, parseDecimal, decimalText, cleanDecimalInput, antall } from './format.ts'
 
 test('fmtDate: formaterer en gyldig dato på norsk', () => {
   assert.equal(fmtDate('2026-08-09'), '9. aug. 2026')
@@ -79,4 +79,10 @@ test('cleanDecimalInput: bare siffer og ETT desimalskille slipper gjennom', () =
   assert.equal(cleanDecimalInput('12.5,5'), '12.55')
   assert.equal(cleanDecimalInput('-12'), '12')
   assert.equal(cleanDecimalInput('12,'), '12,')
+})
+
+test('antall: entall bare for nøyaktig én', () => {
+  assert.equal(antall(1, 'utgift', 'utgifter'), '1 utgift')
+  assert.equal(antall(0, 'utgift', 'utgifter'), '0 utgifter')
+  assert.equal(antall(2, 'utgift', 'utgifter'), '2 utgifter')
 })

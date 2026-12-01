@@ -2,7 +2,7 @@
 //  TALLGRUNNLAG FOR ÅRSGRAFEN
 // ---------------------------------------------------------------------------
 //  Rene funksjoner, uten Firestore og uten SVG, så de kan testes rett fram.
-//  Tegningen skjer i components/YearChartModal.tsx.
+//  Tegningen skjer i components/YearChart.tsx.
 // ---------------------------------------------------------------------------
 
 import type { Entry, IncomeEntry } from '../types.ts'

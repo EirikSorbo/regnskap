@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { SettingsProvider } from './context/SettingsContext'
 import { AccountingProvider } from './context/AccountingContext'
-import { PanelsProvider } from './context/PanelsContext'
+import { BackupProvider } from './context/BackupContext'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { AppLayout } from './components/AppLayout'
 
@@ -31,9 +31,12 @@ function lazyPage<T extends ComponentType<object>>(factory: () => Promise<{ defa
 }
 
 const LoginPage = lazyPage(() => import('./pages/LoginPage'))
-const DashboardPage = lazyPage(() => import('./pages/DashboardPage'))
+const OverviewPage = lazyPage(() => import('./pages/OverviewPage'))
+const ExpensesPage = lazyPage(() => import('./pages/ExpensesPage'))
 const AddReceiptPage = lazyPage(() => import('./pages/AddReceiptPage'))
-const ReportPage = lazyPage(() => import('./pages/ReportPage'))
+const ReportsPage = lazyPage(() => import('./pages/ReportsPage'))
+const AnnualReportPage = lazyPage(() => import('./pages/AnnualReportPage'))
+const SettingsPage = lazyPage(() => import('./pages/SettingsPage'))
 const InvoiceListPage = lazyPage(() => import('./pages/InvoiceListPage'))
 const InvoiceEditPage = lazyPage(() => import('./pages/InvoiceEditPage'))
 const InvoiceViewPage = lazyPage(() => import('./pages/InvoiceViewPage'))
@@ -60,30 +63,34 @@ export default function App() {
       <AuthProvider>
         <SettingsProvider>
           <BrowserRouter basename={import.meta.env.BASE_URL}>
-            {/* Regnskapet og panelene ligger over rutene, ikke inni forsiden,
-                slik at samme topp kan åpne dem fra alle sidene. */}
+            {/* Regnskapet og backupen ligger over rutene, ikke inni en side:
+                tallene trengs på alle sidene, og en backup som er i gang skal
+                overleve at du bytter side. */}
             <AccountingProvider>
-              <PanelsProvider>
+              <BackupProvider>
                 <Suspense fallback={<Loading />}>
                   <Routes>
                     <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
 
-                    {/* Sidene som deler topp. Toppen tegnes én gang, i AppLayout. */}
+                    {/* Sidene med meny. Menyen tegnes én gang, i AppLayout. */}
                     <Route element={<PrivateRoute><AppLayout /></PrivateRoute>}>
-                      <Route path="/" element={<DashboardPage />} />
+                      <Route path="/" element={<OverviewPage />} />
+                      <Route path="/utgifter" element={<ExpensesPage />} />
                       <Route path="/fakturaer" element={<InvoiceListPage />} />
                       <Route path="/faktura/ny" element={<InvoiceEditPage />} />
                       <Route path="/faktura/:id/rediger" element={<InvoiceEditPage />} />
+                      <Route path="/rapporter" element={<ReportsPage />} />
+                      <Route path="/innstillinger" element={<SettingsPage />} />
                     </Route>
 
-                    {/* Egen topp: skjemaflyt og de to utskriftsvisningene. */}
+                    {/* Uten meny: skjemaflyten og de to utskriftsvisningene. */}
                     <Route path="/add" element={<PrivateRoute><AddReceiptPage /></PrivateRoute>} />
-                    <Route path="/rapport" element={<PrivateRoute><ReportPage /></PrivateRoute>} />
+                    <Route path="/rapport" element={<PrivateRoute><AnnualReportPage /></PrivateRoute>} />
                     <Route path="/faktura/:id" element={<PrivateRoute><InvoiceViewPage /></PrivateRoute>} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>
                 </Suspense>
-              </PanelsProvider>
+              </BackupProvider>
             </AccountingProvider>
           </BrowserRouter>
         </SettingsProvider>

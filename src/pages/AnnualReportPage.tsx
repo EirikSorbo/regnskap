@@ -1,6 +1,7 @@
 import { useSettings } from '../context/SettingsContext'
 import { useAccounting } from '../context/AccountingContext'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { useGoBack } from '../hooks/useGoBack'
 import {
   type Entry, type ReceiptEntry, type DrivingEntry,
   CATEGORIES, SETTINGS_MANAGED_POSTS, entryAmount, calcEkom, postSums, getImagePaths,
@@ -17,8 +18,8 @@ function attachmentRef(post: string, date: string, index: number, ext: string) {
   return `${post}-${date}-${String(index).padStart(3, '0')}.${ext}`
 }
 
-export default function ReportPage() {
-  const navigate = useNavigate()
+export default function AnnualReportPage() {
+  const goBack = useGoBack('/rapporter')
   const [searchParams] = useSearchParams()
   const { settings } = useSettings()
   // Regnskapet kommer fra den felles tilstanden, ikke fra en egen henting. Før
@@ -51,7 +52,7 @@ export default function ReportPage() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center text-sm">
         <p className="text-red-500">Kunne ikke laste rapporten: {error}</p>
-        <button onClick={() => navigate('/')} className="text-slate-500 underline">Tilbake</button>
+        <button onClick={goBack} className="text-slate-500 underline">Tilbake</button>
       </div>
     )
   }
@@ -84,7 +85,7 @@ export default function ReportPage() {
 
   // Grupper per post i kontoplan-rekkefølge. Settings-styrte poster (EKOM/
   // hjemmekontor/avskrivninger) henter årsbeløpet fra innstillinger; resten
-  // summeres fra kvitteringer. Delt med oversiktsmodalen på forsiden.
+  // summeres fra kvitteringer. Samme utregning som resultatregnskapet på Rapporter.
   const postGroups = postSums(settings.categories ?? CATEGORIES, yearEntries, settings, year, getAmount)
     .filter(g => g.managed ? g.sum !== 0 : g.entries.length > 0)
 
@@ -114,7 +115,7 @@ export default function ReportPage() {
       {/* Screen-only toolbar */}
       <div className="print:hidden sticky top-0 z-10 bg-white border-b border-slate-200 px-4 py-3">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <button onClick={() => navigate('/')} className="text-sm text-slate-500 hover:text-slate-800 flex items-center gap-1">
+          <button onClick={goBack} className="text-sm text-slate-500 hover:text-slate-800 flex items-center gap-1">
             <IconArrowLeft className="w-4 h-4" />
             Tilbake
           </button>

@@ -11,7 +11,7 @@ export function CompanySection() {
   const { settings, updateSettings } = useSettings()
   const [draft, setDraft] = useState<CompanyInfo>(settings.company ?? {})
   // Fakturanummeret skrives KUN hvis du faktisk har rørt feltet. Verdien
-  // fanges når skuffen åpnes, og uten denne vakten ville det å lagre en endret
+  // fanges når siden åpnes, og uten denne vakten ville det å lagre en endret
   // adresse skrive tilbake et foreldet nummer: åpne innstillinger, utsted en
   // faktura, lagre adressen, og telleren sto plutselig ett hakk tilbake.
   const [nextNumber, setNextNumber] = useState(String(settings.nextInvoiceNumber ?? 1))

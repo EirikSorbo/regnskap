@@ -1,20 +1,33 @@
-import { Outlet } from 'react-router-dom'
-import { AppHeader } from './AppHeader'
+import { Suspense, useEffect } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
+import { Sidebar, BottomTabs } from './AppNav'
 
-/** Skallet rundt sidene som deler topp: forsiden og faktura-delen.
+/** Skallet rundt alle sidene med meny: Oversikt, Utgifter, Fakturaer,
+ *  Rapporter og Innstillinger, pluss fakturaskjemaet.
  *
- *  Lå før som en <AppHeader /> gjentatt i hver enkelt side, sammen med den
- *  samme ytre div-en tre steder. Nå står den ett sted, og en ny side arver
- *  toppen ved å bli lagt under denne ruta.
- *
- *  Utskriftssidene (årsrapport og fakturavisning) ligger bevisst UTENFOR: de
- *  viser et dokument som skal ut på papir og har sin egen verktøylinje. Det
- *  samme gjelder skjemaet for ny utgift, som er en flyt du går inn i og ut av. */
+ *  Utenfor ligger bevisst skjemaet for ny utgift (en flyt du går inn i og ut
+ *  av, som på telefonen skal ha hele skjermen) og de to utskriftssidene, som
+ *  viser et dokument som skal ut på papir. */
 export function AppLayout() {
+  const { pathname, hash } = useLocation()
+
+  // Bytter du side, skal du starte øverst, ikke midt i lista du kom fra. Unntak:
+  // en lenke til et bestemt sted på siden (#arsavslutning), som siden selv
+  // blar til. Uten unntaket ville denne, som kjører etter sidens egen, blåst
+  // den tilbake til toppen.
+  useEffect(() => { if (!hash) window.scrollTo(0, 0) }, [pathname, hash])
+
   return (
-    <div className="min-h-screen bg-slate-50 pb-24">
-      <AppHeader />
-      <Outlet />
+    <div className="min-h-screen bg-slate-50">
+      <Sidebar />
+      <div className="lg:pl-60 pb-28 lg:pb-12">
+        {/* Egen ventetekst her, så menyen står stille mens en side lastes for
+            første gang. Den ytre ventingen i App ville tømt hele skjermen. */}
+        <Suspense fallback={<div className="py-24 text-center text-sm text-slate-400">Laster...</div>}>
+          <Outlet />
+        </Suspense>
+      </div>
+      <BottomTabs />
     </div>
   )
 }

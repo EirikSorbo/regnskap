@@ -15,7 +15,8 @@ import { addCustomer } from '../lib/customers'
 import { krExact } from '../lib/format'
 import { CustomerFields } from '../components/CustomerFields'
 import { NumberInput } from '../components/NumberInput'
-import { IconArrowLeft, IconPlus, IconTrash } from '../components/icons'
+import { Page } from '../components/Page'
+import { IconPlus, IconTrash } from '../components/icons'
 
 const inp = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'
 const EMPTY_LINE: InvoiceLine = { description: '', quantity: 1, unitPrice: 0 }
@@ -108,103 +109,93 @@ export default function InvoiceEditPage() {
   }
 
   if (loading) {
-    return <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-400 text-sm">Laster...</div>
+    return <div className="py-24 text-center text-slate-400 text-sm">Laster...</div>
   }
 
   return (
-    <>
-      <div className="max-w-3xl mx-auto px-4 pt-6 space-y-6">
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate('/fakturaer')} title="Tilbake til fakturaene"
-            className="text-slate-500 hover:text-slate-800 p-1 -ml-1 rounded-lg hover:bg-slate-100 transition">
-            <IconArrowLeft />
-          </button>
-          <h2 className="text-lg font-semibold text-slate-800">{id ? 'Rediger kladd' : 'Ny faktura'}</h2>
-        </div>
+    <Page title={id ? 'Rediger kladd' : 'Ny faktura'} narrow onBack={() => navigate('/fakturaer')}>
+      <section>
+        <h2 className="text-sm font-semibold text-slate-700 mb-2">Kunde</h2>
+        <CustomerFields value={customer} onChange={setCustomer} customers={customers}
+          saveToRegister={saveToRegister} onToggleSave={setSaveToRegister} />
+      </section>
 
-        <section>
-          <h2 className="text-sm font-semibold text-slate-700 mb-2">Kunde</h2>
-          <CustomerFields value={customer} onChange={setCustomer} customers={customers}
-            saveToRegister={saveToRegister} onToggleSave={setSaveToRegister} />
-        </section>
-
-        <section>
-          <h2 className="text-sm font-semibold text-slate-700 mb-2">Linjer</h2>
-          <div className="space-y-3">
-            {lines.map((l, i) => (
-              <div key={i} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
-                <div className="flex items-start gap-2">
-                  <input value={l.description} onChange={e => setLine(i, { description: e.target.value })}
-                    className={`flex-1 ${inp}`} placeholder="Beskrivelse (f.eks. konsert 12. mai)" />
-                  <button type="button" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))}
-                    disabled={lines.length === 1} title="Fjern linje"
-                    className="text-slate-300 hover:text-red-400 disabled:opacity-30 p-2 shrink-0"><IconTrash /></button>
+      <section>
+        <h2 className="text-sm font-semibold text-slate-700 mb-2">Linjer</h2>
+        <div className="space-y-3">
+          {lines.map((l, i) => (
+            <div key={i} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+              <div className="flex items-start gap-2">
+                <input value={l.description} onChange={e => setLine(i, { description: e.target.value })}
+                  className={`flex-1 ${inp}`} placeholder="Beskrivelse (f.eks. konsert 12. mai)" />
+                <button type="button" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))}
+                  disabled={lines.length === 1} title="Fjern linje"
+                  className="text-slate-300 hover:text-red-400 disabled:opacity-30 p-2 shrink-0"><IconTrash /></button>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-20">
+                  <label className="block text-xs text-slate-400 mb-0.5">Antall</label>
+                  <NumberInput value={l.quantity} onChange={n => setLine(i, { quantity: n })}
+                    placeholder="1" className={inp} />
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-20">
-                    <label className="block text-xs text-slate-400 mb-0.5">Antall</label>
-                    <NumberInput value={l.quantity} onChange={n => setLine(i, { quantity: n })}
-                      placeholder="1" className={inp} />
-                  </div>
-                  <div className="flex-1">
-                    <label className="block text-xs text-slate-400 mb-0.5">Pris</label>
-                    <NumberInput value={l.unitPrice} onChange={n => setLine(i, { unitPrice: n })}
-                      placeholder="0" className={inp} />
-                  </div>
-                  <div className="text-right shrink-0">
-                    <label className="block text-xs text-slate-400 mb-0.5">Sum</label>
-                    <p className="text-sm font-semibold text-slate-800 py-2">{krExact(lineTotal(l))}</p>
-                  </div>
+                <div className="flex-1">
+                  <label className="block text-xs text-slate-400 mb-0.5">Pris</label>
+                  <NumberInput value={l.unitPrice} onChange={n => setLine(i, { unitPrice: n })}
+                    placeholder="0" className={inp} />
+                </div>
+                <div className="text-right shrink-0">
+                  <label className="block text-xs text-slate-400 mb-0.5">Sum</label>
+                  <p className="text-sm font-semibold text-slate-800 py-2">{krExact(lineTotal(l))}</p>
                 </div>
               </div>
-            ))}
-          </div>
-          <button type="button" onClick={() => setLines(ls => [...ls, { ...EMPTY_LINE }])}
-            className="mt-2 w-full flex items-center justify-center gap-2 border-2 border-dashed border-slate-300 rounded-lg py-2.5 text-sm text-slate-500 hover:border-blue-400 hover:text-blue-500 transition">
-            <IconPlus /> Legg til linje
-          </button>
-          <div className="flex justify-between items-baseline mt-3 pt-3 border-t border-slate-200">
-            <span className="text-sm font-semibold text-slate-600">Total</span>
-            <span className="text-xl font-bold text-slate-800">{krExact(total)}</span>
-          </div>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-700">Datoer</h2>
-          <div>
-            <label className="block text-xs text-slate-500 mb-1">Fakturadato (styrer hvilket år inntekten føres på)</label>
-            <input type="date" value={issueDate} onChange={e => setIssueDate(e.target.value)} className={inp} />
-          </div>
-          <div>
-            <label className="block text-xs text-slate-500 mb-1">Forfallsdato</label>
-            <input type="date" value={effectiveDue} onChange={e => setDueDate(e.target.value)} className={inp} />
-            {!dueDate && <p className="text-xs text-slate-400 mt-1">Satt automatisk til {termsDays} dager etter fakturadato.</p>}
-          </div>
-          <div>
-            <label className="block text-xs text-slate-500 mb-1">Merknad på fakturaen (valgfritt)</label>
-            <input value={note} onChange={e => setNote(e.target.value)} className={inp} placeholder="F.eks. avtalt honorar" />
-          </div>
-        </section>
-
-        {error && <p className="text-red-500 text-xs bg-red-50 border border-red-200 rounded p-2">{error}</p>}
-
-        {problems.length > 0 && (
-          <ul className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1">
-            {problems.map(p => <li key={p}>{p}</li>)}
-          </ul>
-        )}
-
-        <div className="flex gap-2">
-          <button onClick={handleSaveDraft} disabled={saving}
-            className="flex-1 border border-slate-300 text-slate-700 font-semibold py-3 rounded-xl transition text-sm hover:bg-white disabled:opacity-50">
-            {saving ? 'Lagrer...' : 'Lagre kladd'}
-          </button>
-          <button onClick={handleIssue} disabled={saving || problems.length > 0}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-semibold py-3 rounded-xl transition text-sm">
-            Utsted faktura
-          </button>
+            </div>
+          ))}
         </div>
+        <button type="button" onClick={() => setLines(ls => [...ls, { ...EMPTY_LINE }])}
+          className="mt-2 w-full flex items-center justify-center gap-2 border-2 border-dashed border-slate-300 rounded-lg py-2.5 text-sm text-slate-500 hover:border-blue-400 hover:text-blue-500 transition">
+          <IconPlus /> Legg til linje
+        </button>
+        <div className="flex justify-between items-baseline mt-3 pt-3 border-t border-slate-200">
+          <span className="text-sm font-semibold text-slate-600">Total</span>
+          <span className="text-xl font-bold text-slate-800">{krExact(total)}</span>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-slate-700">Datoer</h2>
+        <div>
+          <label className="block text-xs text-slate-500 mb-1">Fakturadato (styrer hvilket år inntekten føres på)</label>
+          <input type="date" value={issueDate} onChange={e => setIssueDate(e.target.value)} className={inp} />
+        </div>
+        <div>
+          <label className="block text-xs text-slate-500 mb-1">Forfallsdato</label>
+          <input type="date" value={effectiveDue} onChange={e => setDueDate(e.target.value)} className={inp} />
+          {!dueDate && <p className="text-xs text-slate-400 mt-1">Satt automatisk til {termsDays} dager etter fakturadato.</p>}
+        </div>
+        <div>
+          <label className="block text-xs text-slate-500 mb-1">Merknad på fakturaen (valgfritt)</label>
+          <input value={note} onChange={e => setNote(e.target.value)} className={inp} placeholder="F.eks. avtalt honorar" />
+        </div>
+      </section>
+
+      {error && <p className="text-red-500 text-xs bg-red-50 border border-red-200 rounded p-2">{error}</p>}
+
+      {problems.length > 0 && (
+        <ul className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1">
+          {problems.map(p => <li key={p}>{p}</li>)}
+        </ul>
+      )}
+
+      <div className="flex gap-2">
+        <button onClick={handleSaveDraft} disabled={saving}
+          className="flex-1 border border-slate-300 text-slate-700 font-semibold py-3 rounded-xl transition text-sm hover:bg-white disabled:opacity-50">
+          {saving ? 'Lagrer...' : 'Lagre kladd'}
+        </button>
+        <button onClick={handleIssue} disabled={saving || problems.length > 0}
+          className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-semibold py-3 rounded-xl transition text-sm">
+          Utsted faktura
+        </button>
       </div>
-    </>
+    </Page>
   )
 }

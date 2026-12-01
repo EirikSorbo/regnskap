@@ -1,16 +1,15 @@
 import { useAccounting } from '../context/AccountingContext'
 import { type Entry, type IncomeEntry } from '../types'
 import { yearEndChecks } from '../lib/year-end'
-import { kr, fmtDate } from '../lib/format'
-import { ModalShell } from './Modal'
+import { kr, fmtDate, antall } from '../lib/format'
+import { Card } from './Page'
 import { IconCheck } from './icons'
 
-/** «1 utgift», ikke «1 utgifter». */
-function antall(n: number, ental: string, flertall: string): string {
-  return `${n} ${n === 1 ? ental : flertall}`
-}
 
 /** Årsavslutning: er året klart til å leveres?
+ *
+ *  Lå før i en modal du måtte vite om. Nå står den nederst på Rapporter, og de
+ *  punktene som krever handling vises også på Oversikt gjennom hele året.
  *
  *  Skjermen finner ikke feil i regnskapet. Den ser etter det som pleier å bli
  *  glemt, altså bilag som mangler, fakturaer som henger igjen og en backup som
@@ -19,34 +18,35 @@ function antall(n: number, ental: string, flertall: string): string {
  *
  *  Selve reglene ligger i lib/year-end.ts og er testet der. Her tegnes bare
  *  svaret. */
-export function YearEndModal({ year, entries, yearIncome, lastBackupAt, onOpenEntry, onOpenInvoices, onOpenBackup, onClose }: {
+export function YearEndChecklist({ year, entries, yearIncome, lastBackupAt, busy, onOpenEntry, onOpenInvoices, onOpenBackup }: {
   year: number
   /** Årets oppføringer, uten de settings-styrte postene. */
   entries: Entry[]
   yearIncome: IncomeEntry[]
   lastBackupAt?: number
+  /** Sann mens en backup lastes ned, så knappen ikke starter en til. */
+  busy: boolean
   onOpenEntry: (id: string) => void
   onOpenInvoices: () => void
   onOpenBackup: () => void
-  onClose: () => void
 }) {
   const { invoices, invoicesLoading: loading, invoicesError: error } = useAccounting()
 
   const sjekk = yearEndChecks({ year, entries, yearIncome, invoices, lastBackupAt })
 
   return (
-    <ModalShell title={`Årsavslutning ${year}`} onClose={onClose}>
-      <div className="px-5 py-4 space-y-3">
+    <Card id="arsavslutning" title={`Årsavslutning ${year}`}>
+      <div className="grid gap-3 md:grid-cols-2">
         {/* Uten denne ville en leseferil på fakturaene sett ut som et rent
             regnskap: alle fakturasjekkene ville vist grønn hake. */}
         {error && (
-          <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">
+          <p className="md:col-span-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">
             {error} Sjekkene som gjelder fakturaer er derfor ikke til å stole på.
           </p>
         )}
 
         {loading ? (
-          <p className="text-sm text-slate-400 py-8 text-center">Laster...</p>
+          <p className="md:col-span-2 text-sm text-slate-400 py-8 text-center">Laster...</p>
         ) : (
           <>
             <Check
@@ -141,14 +141,14 @@ export function YearEndModal({ year, entries, yearIncome, lastBackupAt, onOpenEn
                   ? `Siste backup er fra ${fmtDate(new Date(lastBackupAt).toISOString().slice(0, 10))} og dekker ikke hele ${year}`
                   : `Det er en stund siden sist, ${fmtDate(new Date(lastBackupAt).toISOString().slice(0, 10))}`}
             >
-              <button onClick={onOpenBackup} className="text-xs text-blue-600 hover:underline pt-2">
-                Ta backup nå
+              <button onClick={onOpenBackup} disabled={busy} className="text-xs text-blue-600 hover:underline disabled:opacity-50 pt-2">
+                {busy ? 'Laster ned...' : 'Ta backup nå'}
               </button>
             </Check>
           </>
         )}
       </div>
-    </ModalShell>
+    </Card>
   )
 }
 

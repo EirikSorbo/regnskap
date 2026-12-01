@@ -20,6 +20,11 @@ export function fmtDate(iso: string | undefined | null, pattern = 'd. MMM yyyy')
   return format(d, pattern, { locale: nb })
 }
 
+/** «1 utgift», ikke «1 utgifter». Brukes av Oversikt og årsavslutningen, som
+ *  ellers hadde hver sin kopi. */
+export function antall(n: number, ental: string, flertall: string): string {
+  return `${n} ${n === 1 ? ental : flertall}`
+}
 
 export function kr(n: number): string {
   return n.toLocaleString('nb-NO', { style: 'currency', currency: 'NOK' })

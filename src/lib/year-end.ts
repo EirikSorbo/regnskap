@@ -2,8 +2,8 @@
 //  ÅRSAVSLUTNING — HVA SOM MANGLER FØR ÅRET KAN LEVERES
 // ---------------------------------------------------------------------------
 //  Rene funksjoner, uten Firestore og uten JSX. Lå tidligere inne i
-//  YearEndModal, der de ikke kunne testes. Sjekklista er det siste som ser på
-//  regnskapet ditt før det går til Altinn, så den bør være det best dekkede
+//  sjekklista på skjermen, der de ikke kunne testes. Sjekklista er det siste
+//  som ser på regnskapet ditt før det går til Altinn, så den bør være det best dekkede
 //  stedet i appen, ikke det minst dekkede.
 // ---------------------------------------------------------------------------
 

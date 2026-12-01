@@ -1,7 +1,7 @@
 import { type Entry, type IncomeEntry } from '../types'
 import { monthlySeries, niceScale, tickLabel } from '../lib/chart-data'
 import { krInt, MONTHS } from '../lib/format'
-import { ModalShell } from './Modal'
+import { Card } from './Page'
 
 // Tegnet som ren SVG. Et diagrambibliotek ville lagt hundrevis av kilobyte til
 // oppstarten for én graf, og appen har klart seg uten så langt.
@@ -18,8 +18,12 @@ const COLORS = {
 }
 
 /** Årets inntekter og utgifter måned for måned: søyler for hver av dem, og en
- *  linje for resultatet. */
-export function YearChartModal({ year, entries, incomeEntries, amountOf, managedExpenses, onClose }: {
+ *  linje for resultatet.
+ *
+ *  Sto før i en modal med de samme tre totalene som resultatregnskapet. Nå står
+ *  grafen på Rapporter-siden rett under regnskapet, og totalene er tatt ut her
+ *  for ikke å stå to ganger på samme skjerm. */
+export function YearChart({ year, entries, incomeEntries, amountOf, managedExpenses }: {
   year: number
   /** Årets utgifter UTEN de settings-styrte postene, som ikke har en måned. */
   entries: Entry[]
@@ -28,14 +32,9 @@ export function YearChartModal({ year, entries, incomeEntries, amountOf, managed
   /** Årsbeløpene for EKOM, hjemmekontor og avskrivninger, som ikke kan
    *  plasseres i en måned, men som hører med i totalen. */
   managedExpenses: number
-  onClose: () => void
 }) {
   const series = monthlySeries(entries, incomeEntries, year, amountOf)
   const scale = niceScale([...series.income, ...series.expenses, ...series.result])
-
-  const totalIncome = series.income.reduce((s, v) => s + v, 0)
-  const totalExpenses = series.expenses.reduce((s, v) => s + v, 0) + managedExpenses
-  const result = totalIncome - totalExpenses
 
   const y = (v: number) => PAD.top + PLOT_H - ((v - scale.lo) / (scale.hi - scale.lo)) * PLOT_H
   const slot = PLOT_W / 12
@@ -46,14 +45,8 @@ export function YearChartModal({ year, entries, incomeEntries, amountOf, managed
   const linePoints = series.result.map((v, i) => `${centerX(i)},${y(v)}`).join(' ')
 
   return (
-    <ModalShell title={`Inntekter og kostnader ${year}`} onClose={onClose}>
-      <div className="px-5 py-4 space-y-4">
-        <div className="grid grid-cols-3 gap-2">
-          <Kpi label="Inntekt" value={krInt(totalIncome)} tone="text-green-600" />
-          <Kpi label="Kostnader" value={krInt(totalExpenses)} tone="text-red-600" />
-          <Kpi label="Driftsresultat" value={krInt(result)} tone={result >= 0 ? 'text-blue-600' : 'text-red-600'} />
-        </div>
-
+    <Card title="Inntekter og kostnader per måned">
+      <div className="space-y-4">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img"
           aria-label={`Inntekter og kostnader per måned i ${year}`}>
           {/* Rutenett og aksemerkelapper */}
@@ -107,16 +100,7 @@ export function YearChartModal({ year, entries, incomeEntries, amountOf, managed
           </p>
         )}
       </div>
-    </ModalShell>
-  )
-}
-
-function Kpi({ label, value, tone }: { label: string; value: string; tone: string }) {
-  return (
-    <div className="text-center">
-      <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{label}</p>
-      <p className={`text-lg font-bold mt-0.5 tabular-nums ${tone}`}>{value}</p>
-    </div>
+    </Card>
   )
 }
 

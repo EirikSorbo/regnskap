@@ -5,7 +5,8 @@ import { attachmentUrl, openAttachment } from '../lib/attachments'
 import { AttachmentModal } from './AttachmentModal'
 import { IconPaperclip, IconPencil, IconTrash } from './icons'
 
-/** Lista over årets oppføringer på forsiden. Én rad utvides om gangen. */
+/** Utgiftene som kort, for telefonen. På større skjermer viser Utgifter
+ *  tabellen (EntryTable) i stedet. Én rad utvides om gangen. */
 export function EntryList({ entries, expandedId, setExpandedId, onDelete, onEdit, getAmount, emptyText }: {
   entries: Entry[]
   expandedId: string | null
@@ -23,7 +24,7 @@ export function EntryList({ entries, expandedId, setExpandedId, onDelete, onEdit
     return (
       <div className="text-center py-16 text-slate-400">
         <p className="text-sm">{emptyText ?? 'Ingen oppføringer dette året ennå.'}</p>
-        {!emptyText && <p className="text-xs mt-1">Trykk + for å legge til.</p>}
+        {!emptyText && <p className="text-xs mt-1">Bruk knappene over for å legge til.</p>}
       </div>
     )
   }
