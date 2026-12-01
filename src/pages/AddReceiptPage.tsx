@@ -216,7 +216,7 @@ export default function AddReceiptPage() {
         </h1>
       </header>
 
-      <form onSubmit={handleSubmit} className="max-w-lg mx-auto px-4 pt-6 space-y-5">
+      <form onSubmit={handleSubmit} className="max-w-2xl mx-auto px-4 pt-6 space-y-5">
 
         {/* Category */}
         <div>

@@ -21,7 +21,7 @@ export function AppHeader() {
 
   return (
     <header className="bg-white border-b border-slate-200 px-4 pt-4">
-      <div className="max-w-lg mx-auto">
+      <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between">
           {/* Versjonsnummeret sto her før. Det hører hjemme i innstillingene,
               sammen med det andre man sjelden trenger å se på. */}

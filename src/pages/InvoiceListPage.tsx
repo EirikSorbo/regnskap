@@ -39,7 +39,7 @@ export default function InvoiceListPage() {
 
   return (
     <>
-      <div className="max-w-lg mx-auto px-4 pt-5 space-y-5">
+      <div className="max-w-3xl mx-auto px-4 pt-5 space-y-5">
         <h2 className="text-lg font-semibold text-slate-800">Fakturaer {year}</h2>
 
         <div className="grid grid-cols-3 gap-2">

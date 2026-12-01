@@ -30,7 +30,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <div className="max-w-lg mx-auto px-4 pt-5 space-y-5">
+      <div className="max-w-3xl mx-auto px-4 pt-5 space-y-5">
 
         {/* En leseferil skal SES. Uten dette viste appen 0 kr i inntekt og et
             flott overskudd når reglene slo til på inntektssamlingen. */}

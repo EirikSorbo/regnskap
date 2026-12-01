@@ -113,7 +113,7 @@ export default function InvoiceEditPage() {
 
   return (
     <>
-      <div className="max-w-lg mx-auto px-4 pt-6 space-y-6">
+      <div className="max-w-3xl mx-auto px-4 pt-6 space-y-6">
         <div className="flex items-center gap-3">
           <button onClick={() => navigate('/fakturaer')} title="Tilbake til fakturaene"
             className="text-slate-500 hover:text-slate-800 p-1 -ml-1 rounded-lg hover:bg-slate-100 transition">
