@@ -1,0 +1,1 @@
+import{c as e,l as t}from"./react-uavtv6iC.js";function n(n){let r=t(),i=e();return()=>{i.key===`default`?r(n,{replace:!0}):r(-1)}}export{n as t};
