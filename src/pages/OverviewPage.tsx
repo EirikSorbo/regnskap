@@ -5,12 +5,23 @@ import { useAccounting } from '../context/AccountingContext'
 import { useBackup } from '../context/BackupContext'
 import { type DrivingEntry } from '../types'
 import { yearEndChecks } from '../lib/year-end'
-import { isOverdue } from '../lib/invoice'
+import { isOverdue, incomeDescription } from '../lib/invoice'
 import { kr, fmtDate, antall } from '../lib/format'
 import { Page, Card } from '../components/Page'
 import { QuickAdd } from '../components/QuickAdd'
 import { BackupReminder } from '../components/BackupReminder'
 import { IconCheck } from '../components/icons'
+
+/** Én rad i «Siste poster». Beløpet har fortegn: inntekt pluss, utgift minus. */
+interface Post {
+  key: string
+  date: string
+  title: string
+  sub: string
+  amount: number
+  income: boolean
+  to?: string
+}
 
 interface Attention {
   key: string
@@ -20,7 +31,7 @@ interface Attention {
   to?: string
 }
 
-/** Oversikt: årets tall, og det som krever handling.
+/** Oversikt: årets tall, det som krever handling, og de siste postene.
  *
  *  «Trenger oppmerksomhet» er de punktene i årsavslutningen du kan gjøre noe
  *  med nå, hentet fra samme regler (lib/year-end.ts). Før fant du dem bare
@@ -73,7 +84,41 @@ export default function OverviewPage() {
     })
   }
 
-  const recent = yearEntries.slice(0, 5)
+  const invoiceTitle = (id?: string) => {
+    const inv = id ? invoices.find(x => x.id === id) : undefined
+    return inv ? incomeDescription(inv) : undefined
+  }
+
+  // Siste poster: utgifter og inntekter i én liste, nyeste først. Inntektene er
+  // de regnskapet fører (fakturaer på fakturadato og manuelle føringer), så en
+  // utstedt faktura dukker opp her med en gang.
+  const recent: Post[] = [
+    ...yearEntries.map(e => {
+      const d = e.entryType === 'driving' ? (e as DrivingEntry) : null
+      return {
+        key: `u-${e.id}`,
+        date: e.date,
+        title: d ? `${d.from} → ${d.to}` : (e.description || e.category.label),
+        sub: e.category.label,
+        amount: -amountOf(e),
+        income: false,
+        to: `/add?edit=${e.id}`,
+      }
+    }),
+    ...yearIncome.map(i => ({
+      key: `i-${i.id}`,
+      date: i.date,
+      // Tittelen bygges fra fakturaen når det finnes en, så raden sier hvilken
+      // faktura og kunde det er selv om inntektsføringen mangler beskrivelse.
+      title: invoiceTitle(i.invoiceId) ?? (i.description || 'Inntekt'),
+      sub: 'Inntekt',
+      amount: i.amount,
+      income: true,
+      // Inntekt fra en faktura åpner fakturaen. En håndført inntekt har ingen
+      // side å åpne, og raden er da bare til å lese.
+      to: i.invoiceId ? `/faktura/${i.invoiceId}` : undefined,
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
 
   return (
     <Page title="Oversikt" showYear>
@@ -121,28 +166,35 @@ export default function OverviewPage() {
           </button>
         </Card>
 
-        <Card title="Siste utgifter" bodyClass=""
-          aside={<button onClick={() => navigate('/utgifter')} className="text-xs text-blue-600 hover:underline">Se alle</button>}>
-          {loading ? (
+        <Card title="Siste poster" bodyClass="">
+          {loading || invoicesLoading ? (
             <p className="px-5 py-6 text-sm text-slate-400 text-center">Laster...</p>
           ) : recent.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-slate-400 text-center">Ingen utgifter i {year} ennå.</p>
+            <p className="px-5 py-6 text-sm text-slate-400 text-center">Ingen poster i {year} ennå.</p>
           ) : (
             <ul className="divide-y divide-slate-100">
-              {recent.map(e => {
-                const d = e.entryType === 'driving' ? (e as DrivingEntry) : null
+              {recent.map(post => {
+                const body = (
+                  <>
+                    <div className="min-w-0">
+                      <p className="text-sm text-slate-800 truncate">{post.title}</p>
+                      <p className="text-xs text-slate-400">{fmtDate(post.date, 'd. MMM')} · {post.sub}</p>
+                    </div>
+                    <span className={`text-sm font-semibold tabular-nums shrink-0 ${
+                      !post.income ? 'text-slate-800' : post.amount >= 0 ? 'text-green-600' : 'text-amber-600'
+                    }`}>
+                      {post.amount > 0 ? `+${kr(post.amount)}` : kr(post.amount)}
+                    </span>
+                  </>
+                )
+                const row = 'w-full text-left px-5 py-3 flex items-center justify-between gap-3'
                 return (
-                  <li key={e.id}>
-                    <button onClick={() => navigate(`/add?edit=${e.id}`)}
-                      className="w-full text-left px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
-                      <div className="min-w-0">
-                        <p className="text-sm text-slate-800 truncate">
-                          {d ? `${d.from} → ${d.to}` : (e.description || e.category.label)}
-                        </p>
-                        <p className="text-xs text-slate-400">{fmtDate(e.date, 'd. MMM')} · {e.category.label}</p>
-                      </div>
-                      <span className="text-sm font-semibold text-slate-800 tabular-nums shrink-0">{kr(amountOf(e))}</span>
-                    </button>
+                  <li key={post.key}>
+                    {post.to ? (
+                      <button onClick={() => navigate(post.to!)} className={`${row} hover:bg-slate-50 transition`}>{body}</button>
+                    ) : (
+                      <div className={row}>{body}</div>
+                    )}
                   </li>
                 )
               })}
